@@ -1,355 +1,242 @@
-# P-13: Live Ride-Demand Heatmap – A Real-Time Data Engineering Pipeline for Taxi Pickup Demand Analysis
+<div align="center">
 
-**Course:** MDI3005 – Advanced Data Engineering  
-**Dataset:** NYC TLC Yellow Taxi Trip Record Dataset (January 2025)  
-**Architecture:** Historical Parquet Replay → Python Producer → Apache Kafka (KRaft) → Python Consumer & 5-Min Tumbling Windows → Elasticsearch 8.17.3 → Kibana 8.17.3
+# 🚕 P-13: Live Ride-Demand Heatmap
 
-> **Important Scope Note:** This project replays historical NYC TLC Yellow Taxi trip records as an accelerated, simulated real-time event stream. It does **not** use live vehicle GPS telemetry and does **not** use Machine Learning, Deep Learning, or predictive models.
+### A Real-Time Data Engineering Pipeline for NYC Taxi Pickup Demand Analysis
+
+[![Course](https://img.shields.io/badge/Course-MDI3005%20Advanced%20Data%20Engineering-0f172a?style=for-the-badge)](https://github.com/vemalaharshitha/P13-Live-Ride-Demand-Heatmap)
+[![Python](https://img.shields.io/badge/Python-3.12-2563eb?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.9.0%20KRaft-231f20?style=for-the-badge&logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
+[![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.17.3-005571?style=for-the-badge&logo=elasticsearch&logoColor=white)](https://www.elastic.co/elasticsearch)
+[![Kibana](https://img.shields.io/badge/Kibana-8.17.3-e8478b?style=for-the-badge&logo=kibana&logoColor=white)](https://www.elastic.co/kibana)
+[![Tests](https://img.shields.io/badge/Pytest-46%20Passed-0d9488?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+
+**End-to-end streaming data pipeline** transforming **3.48M** January 2025 NYC Yellow Taxi trips into fault-tolerant **5-minute tumbling-window demand heatmaps**, interactive **Kibana dashboards**, **reliability benchmarks**, and **Google Colab notebooks**.
+
+> **Scope Note:** Replays historical January 2025 NYC TLC trip records as an accelerated simulated stream — **no live GPS telemetry** and **no Machine Learning / predictive models**.
+
+[Architecture](#-system-architecture) •
+[Key Results](#-key-results-at-a-glance) •
+[Visual Gallery](#-visual-results-gallery) •
+[Colab Notebooks](#-google-colab-notebooks) •
+[Quick Start](#-quick-start-windows-powershell) •
+[Docs](#-documentation--reports)
+
+</div>
 
 ---
 
-## 1. Project Title
+## 📌 Key Results at a Glance
 
-**Live Ride-Demand Heatmap – A Real-Time Data Engineering Pipeline for Taxi Pickup Demand Analysis (P-13)**
+| Dataset & Cleaning | Streaming & Reliability | Analytics (600-Trip Demo) | Verification |
+| :---: | :---: | :---: | :---: |
+| **`3,475,226`** raw trips | **`100.0%`** E2E delivery | **`66 / 265`** active zones | **`46 / 46`** pytest passing |
+| **`3,330,984`** valid (`95.85%`) | **`10 / 10`** reliability PASS | **`48`** high-demand windows (`≥5`) | **`2`** Kibana dashboards |
+| **`144,242`** invalid removed | **`7 / 7`** consistency PASS | **`88.33%`** Manhattan share | **`3`** Colab notebooks |
+| **`263`** WGS 84 zone polygons | **`213 ev/s`** producer peak | **`Greenwich Village S. (#114)`** peak | **`0`** data-loss incidents |
 
-## 2. Project Overview
+---
 
-P-13 is an end-to-end streaming data engineering pipeline built over seven structured phases. Starting from the raw NYC TLC January 2025 Yellow Taxi dataset (`3,475,226` trips), the system validates and enriches trip records with official taxi zone boundaries, replays cleaned events chronologically through Apache Kafka in KRaft mode, computes five-minute tumbling-window demand aggregates per pickup zone with deduplication and fault-tolerant checkpointing, stores results in Elasticsearch with geospatial mappings (`geo_point` and `geo_shape`), visualizes demand on two Kibana dashboards, benchmarks throughput and reliability under fault injection, and evaluates temporal, geographical, borough-wise, and high-demand patterns.
+## 🧠 Project Overview
 
-## 3. Abstract
+Urban taxi pickup demand shifts sharply across zones and five-minute intervals. Batch-only scripts obscure short-term spikes, lack event-time windowing, and break on bad payloads or infrastructure outages.
 
-Urban mobility systems generate high-volume trip records whose pickup demand shifts quickly across neighborhoods and time windows. Analyzing such records strictly in static batch mode hides short-term demand spikes and makes operational monitoring difficult. This project designs, implements, benchmarks, and evaluates an end-to-end streaming data engineering pipeline using Python, Pandas, PyArrow, Apache Kafka 3.9.0 (KRaft mode via Docker Compose), Elasticsearch 8.17.3, and Kibana 8.17.3. Historical January 2025 NYC Yellow Taxi data (`3,475,226` raw records; `3,330,984` valid records after removing `144,242` invalid trips) is replayed chronologically into Kafka, validated, deduplicated by `event_id`, aggregated into five-minute tumbling windows per pickup zone, and indexed idempotently into Elasticsearch. Isolated Phase 5 benchmarks demonstrate `100.0%` end-to-end data delivery (`55.42–111.68 events/s`), `10/10` reliability test passes, and `7/7` data-consistency checks with zero discrepancy. Phase 6 analytics over the live `600`-trip demonstration stream identify `66` active zones, `48` high-demand zone-windows (threshold `>= 5` trips per 5-minute window), and peak Manhattan share (`88.33%`), clearly contextualized against full-month January 2025 baselines.
+**P-13** solves this with a decoupled, fault-tolerant data engineering pipeline built across **7 structured phases**:
 
-## 4. Problem Statement
+1. **Phase 1 – Data Engineering & Enrichment:** Memory-efficient PyArrow batch validation, chronological sorting, and `EPSG:2263` → `EPSG:4326` NYC taxi zone polygon enrichment.
+2. **Phase 2 – Kafka Producer:** Accelerated chronological replay (`delay = Δt / replay_speed`) into **Apache Kafka 3.9.0 (KRaft mode)** with UUID `event_id`, `acks=all`, delivery callbacks, and restartable checkpoints.
+3. **Phase 3 – Streaming Consumer & Windowing:** Safe JSON validation, LRU `event_id` deduplication, **5-minute event-time tumbling windows**, `60s` watermarks, late-event policies, and state checkpointing.
+4. **Phase 4 – Elasticsearch & Kibana:** Idempotent bulk upserts (`_id = {window_start}_{PULocationID}`) with retry backoff, commit-after-persistence guarantees, and **two distinct Kibana 8.17.3 dashboards** (`11` panels total).
+5. **Phase 5 – Reliability & Performance Testing:** Isolated ephemeral topics/indices benchmarking producer, consumer, and end-to-end throughput plus **10 fault-injection scenarios**.
+6. **Phase 6 – Analytics & Evaluation:** Temporal, geographical, borough-wise, and high-demand evaluation clearly separating the 600-trip demo stream from the full-month baseline.
+7. **Phase 7 – Documentation & Notebooks:** Architecture diagrams, final academic report, live demo guide, presentation outline, and **ready-to-view Colab notebooks** with embedded plots.
 
-Taxi pickup demand fluctuates sharply over space and time. Traditional batch scripts process files long after trips finish and typically lack:
-1. Event-time streaming ingestion and replay control.
-2. Resilient handling of malformed JSON, missing fields, duplicate events, and broker or search-engine outages.
-3. Short-window geospatial aggregation with idempotent persistence.
-4. Interactive geographical heatmaps and analytical dashboards backed by verified, consistent metrics.
+---
 
-## 5. Project Objectives
+## 🏗 System Architecture
 
-1. Inspect, validate, clean, sort, and geographically enrich the January 2025 NYC Yellow Taxi dataset without modifying raw inputs.
-2. Build a configurable, chronological Kafka producer that simulates real-time trip arrivals using accelerated replay pacing.
-3. Implement a fault-tolerant Kafka consumer with schema validation, duplicate detection, five-minute event-time window aggregation, late-event policies, and state checkpointing.
-4. Index zone boundaries (`geo_shape`) and demand windows (`geo_point`) into Elasticsearch using deterministic document IDs and manual commit-after-index guarantees.
-5. Provision interactive Kibana dashboards for live heatmap monitoring and analytical evaluation.
-6. Benchmark producer, consumer, and end-to-end throughput/latency and verify reliability across ten fault-injection scenarios.
-7. Conduct statistical temporal, geographical, borough-wise, and high-demand analytics grounded strictly in real indexed data and benchmark outputs.
+<p align="center">
+  <img src="reports/phase7/system_architecture.png" alt="P-13 System Architecture" width="96%"/>
+</p>
 
-## 6. Proposed Solution
+### Event-Processing & Data-Flow Workflow
 
-The solution decouples ingestion, processing, storage, and visualization into modular Python packages backed by a Dockerized Kafka–Elasticsearch–Kibana stack:
-- **Offline Preprocessing (`preprocessing/`)**: Streams Parquet row groups via PyArrow to validate rules, remove `144,242` invalid rows, enrich zones from `taxi_zone_lookup.csv` and `taxi_zones.zip`, and produce sorted Parquet and WGS 84 GeoJSON artifacts.
-- **Streaming Ingestion (`producer/`)**: Replays cleaned trips with `delay = Δt / replay_speed`, unique UUID `event_id` keys, JSON serialization, delivery callbacks, and restartable checkpoints.
-- **Stream Processing (`consumer/`)**: Consumes from `taxi-trips`, validates fields, drops duplicates using an LRU `event_id` cache, aggregates into 5-minute tumbling windows, detects high-demand zones, checkpoints open windows, and commits Kafka offsets **only after** Elasticsearch persistence succeeds.
-- **Search & Visualization (`elastic/`)**: Manages Elasticsearch mappings, bulk upsert with exponential backoff retries, and Kibana saved objects for two dashboards.
-- **Evaluation (`benchmarks/`, `analytics/`, `tests/`)**: Provides isolated performance/reliability benchmarks, analytical reports and charts, and a `46`-test Pytest suite.
+<p align="center">
+  <img src="reports/phase7/data_flow_diagram.png" alt="P-13 Event-Processing Data Flow" width="96%"/>
+</p>
 
-## 7. Technology Stack
+---
 
-| Layer | Technology | Version / Notes |
-| --- | --- | --- |
-| Language & Runtime | Python | 3.12 (`.venv` virtual environment) |
-| Data Processing | Pandas, PyArrow, NumPy | Parquet streaming, tabular aggregation |
-| Geospatial | GeoPandas, Shapely, GeoJSON | `EPSG:2263` → `EPSG:4326` boundary conversion |
-| Message Broker | Apache Kafka (KRaft mode) | `apache/kafka:3.9.0` (no Zookeeper) |
-| Kafka Client | `kafka-python-ng` | `>=2.2.2` |
-| Search & Storage | Elasticsearch | `8.17.3` (single-node dev mode) |
-| Visualization | Kibana | `8.17.3` (2 dashboards, 11 panels total) |
-| Charts & Diagrams | Matplotlib | `>=3.8.0` |
-| Containerization | Docker & Docker Compose | Persistent volumes `kafka_data`, `es_data` |
-| Testing | Pytest | `>=8.0.0` (46 unit, artifact & integration tests) |
+## 📊 Visual Results Gallery
 
-## 8. Dataset Description
+### Phase 5 — Performance & Fault-Tolerance Benchmarks
 
-### Full Raw Input Files (Unmodified)
-- **`yellow_tripdata_2025-01.parquet`**: `3,475,226` rows, `20` columns, `4` row groups (`56.42 MB`).
-- **`taxi_zone_lookup.csv`**: `265` zones (`Queens: 69`, `Manhattan: 69`, `Brooklyn: 61`, `Bronx: 43`, `Staten Island: 20`, `EWR: 1`, `Unknown: 1`, `N/A: 1`). `0` duplicate/missing `LocationID` values.
-- **`taxi_zones.zip`**: ESRI Shapefile bundle (`.cpg`, `.dbf`, `.prj`, `.shp`, `.shx`) containing `263` valid geometries (`240` `Polygon`, `23` `MultiPolygon`) in `EPSG:2263`, reprojected to `EPSG:4326`. Zone IDs `264` (`Unknown`) and `265` (`Outside of NYC`) have no polygon geometry and are retained with null centroids.
+| Producer Throughput Across Replay Speeds | Reliability & Fault-Tolerance (10/10 PASS) |
+| :---: | :---: |
+| <img src="reports/phase5/01_producer_throughput.png" alt="Producer Throughput" width="100%"/> | <img src="reports/phase5/05_reliability_test_results.png" alt="Reliability Tests" width="100%"/> |
 
-### Phase 1 Validation & Cleaning Summary (Full January Dataset Scope)
-- **Valid records retained:** `3,330,984` (`95.8494%`)
-- **Invalid records removed:** `144,242` (`4.1506%`)
-  - Negative or missing `fare_amount`: `144,118`
-  - `tpep_pickup_datetime > tpep_dropoff_datetime`: `124`
-  - Missing timestamps, invalid/unmapped location IDs, negative distance, or negative passenger count: `0`
-- **Duplicate records:** `0`
-- **Nullable `passenger_count`:** `540,149` missing values are tracked and preserved as null (valid under NYC TLC feeds).
-- **Cleaned timestamp span:** `2024-12-31T20:47:55` to `2025-02-01T00:00:44` (`8,941` five-minute windows).
-- **Core cleaned columns (7):** `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `PULocationID`, `DOLocationID`, `passenger_count`, `trip_distance`, `fare_amount`.
+### Phase 6 — Demand Analytics & Evaluation
 
-## 9. System Architecture
+| Five-Minute Demand Trend vs Monthly Baseline | Top 10 Busiest Pickup Zones |
+| :---: | :---: |
+| <img src="reports/phase6/01_five_minute_taxi_demand_trend.png" alt="5-Minute Demand Trend" width="100%"/> | <img src="reports/phase6/02_top_10_busiest_pickup_zones.png" alt="Top 10 Zones" width="100%"/> |
 
-![System Architecture](reports/phase7/system_architecture.png)
+| High-Demand Zone Frequency (Threshold ≥ 5) | Demand Contribution by Borough |
+| :---: | :---: |
+| <img src="reports/phase6/06_high_demand_zone_frequency.png" alt="High Demand Zones" width="100%"/> | <img src="reports/phase6/09_demand_contribution_by_borough.png" alt="Borough Demand Share" width="100%"/> |
 
-```text
-yellow_tripdata_2025-01.parquet + taxi_zone_lookup.csv + taxi_zones.zip
-   │  Phase 1: preprocessing/ (validate, clean, sort, WGS 84 GeoJSON)
-   ▼
-yellow_tripdata_2025-01_cleaned.parquet (3,330,984 sorted trips)
-   │  Phase 2: producer/producer.py (accelerated chronological JSON replay)
-   ▼
-Apache Kafka 3.9.0 KRaft (Docker: p13-kafka, localhost:9092, topic: taxi-trips)
-   │  Phase 3: consumer/consumer.py (validation, dedup, 5-min tumbling windows)
-   ▼
-Elasticsearch 8.17.3 (Docker: p13-elasticsearch, http://localhost:9200)
-   ├── taxi-demand-windows (5-min zone aggregates, geo_point zone_centroid)
-   └── taxi-zones (263 zone geo_shape polygons + centroids)
-   │
-   ▼
-Kibana 8.17.3 (Docker: p13-kibana, http://localhost:5601)
-   ├── NYC Live Ride-Demand Heatmap (7 panels)
-   └── NYC Taxi Demand Analytics (4 panels)
-```
+---
 
-Cross-cutting evaluation layers read from isolated test resources (`benchmarks/phase5_suite.py`) and live Elasticsearch indices (`analytics/phase6_analytics.py`) without altering production demonstration data.
+## 📈 Performance & Reliability Summary
 
-## 10. Data-Flow Explanation
+All Phase 5 benchmarks ran on **isolated ephemeral Kafka topics (`p13-p5-*`)** and **Elasticsearch indices (`taxi-demand-windows-p5-*`)** so demonstration data remained untouched.
 
-![Event-Processing and Data-Flow Workflow](reports/phase7/data_flow_diagram.png)
+| Stage | Scenario | Throughput | Avg Latency | Result |
+| :--- | :--- | :---: | :---: | :---: |
+| **Producer** | `100x` (`n=200`) → `100,000x` (`n=2,000`) | `67.46 – 213.04 ev/s` | `4.69 – 14.82 ms` | `100.0%` (`0` failed) |
+| **Consumer (`JSONL_ONLY`)** | `n=500` → `n=2,000` | `988.25 – 8,461.35 ev/s` | `0.12 – 1.01 ms` | `100.0%` |
+| **Consumer (`ES+JSONL`)** | `n=1,000` (`168` ES docs) | `164.33 ev/s` | `6.09 ms` | `100.0%` |
+| **End-to-End** | `250` / `500` / `1,000` events | `55.42 – 111.68 ev/s` | `8.95 – 18.04 ms` | **`100.0%` delivery** |
+| **Reliability Suite** | `REL-01` – `REL-10` (bad JSON, dups, restarts, outages) | — | — | **`10 / 10 PASS`** |
+| **Data Consistency** | `500`-event Producer → Kafka → Consumer → ES | — | — | **`7 / 7 PASS`** |
 
-1. **Cleaned Trip Record**: Producer streams sorted rows from `data/processed/yellow_tripdata_2025-01_cleaned.parquet`.
-2. **Event Serialization**: `producer/event_serializer.py` converts each row into JSON with a unique UUID `event_id`, ISO-8601 pickup/drop-off timestamps, nullable `passenger_count`, distance, fare, and Kafka message key `PULocationID`.
-3. **Kafka Ingestion**: Producer paces delivery using `simulated_delay = actual_time_difference / replay_speed`, publishes with `acks=all`, handles delivery callbacks, and writes checkpoint JSON files.
-4. **Event Validation**: `consumer/event_validator.py` safely parses JSON, verifies required fields, enforces `pickup <= dropoff`, checks valid zone IDs, rejects negative fares/distances/passengers, and logs rejected counts by reason without crashing.
-5. **Deduplication & Watermark**: `consumer/window_aggregator.py` skips already-seen `event_id` values via an LRU cache and evaluates event-time watermarks (`allowed_lateness_seconds=60`) with configurable late-event policy (`drop`, `side_output`, or `accept_update`).
-6. **5-Minute Tumbling Window Aggregation**: Groups trips by `(window_start, PULocationID)` to compute `trip_count`, `total_passengers`, `known_passenger_trips`, `null_passenger_trips`, distance/fare sums and averages, `is_high_demand`, and `demand_level`.
-7. **Idempotent Elasticsearch Indexing**: `elastic/es_indexer.py` performs bulk upserts using deterministic `_id = {window_start}_{PULocationID}`, retries transient connection errors with exponential backoff, and omits null `zone_centroid` fields (`264`, `265`).
-8. **Commit, State & Visualization**: `consumer_state.json` preserves open windows, Kafka offsets are committed manually **only after** Elasticsearch indexing succeeds, and Kibana queries the indexed documents in real time.
+> **Bottleneck Insight:** Pure in-memory/JSONL consumption reaches **`8,461.35 ev/s`**, whereas synchronous Elasticsearch bulk indexing + refresh runs at **`164.33 ev/s`** (`6.09 ms/ev`). Manual Kafka offset commits run **only after** Elasticsearch persistence succeeds, preventing silent data loss on outages.
 
-## 11. Project Directory Structure
+---
 
-```text
-P13_Ride_Demand_Heatmap/
-├── analytics/                  # Phase 6 analytics engine & 10-chart generator
-│   ├── __init__.py
-│   ├── phase6_analytics.py
-│   └── phase6_charts.py
-├── benchmarks/                 # Phase 5 isolated performance & reliability suite
-│   ├── __init__.py
-│   ├── phase5_charts.py
-│   └── phase5_suite.py
-├── config/                     # Shared path & logging settings
-│   ├── __init__.py
-│   └── settings.py
-├── consumer/                   # Phase 3 Kafka consumer, validator & aggregator
-│   ├── __init__.py
-│   ├── consumer.py
-│   ├── consumer_config.py
-│   ├── event_validator.py
-│   └── window_aggregator.py
-├── data/
-│   ├── raw/                    # Raw dataset inputs (discovered dynamically)
-│   └── processed/              # Cleaned Parquet, GeoJSON, JSONL & checkpoints
-├── elastic/                    # Phase 4 ES mappings, indexer & Kibana setup
-│   ├── __init__.py
-│   ├── es_config.py
-│   ├── es_indexer.py
-│   ├── es_mappings.py
-│   └── kibana_setup.py
-├── notebooks/
-│   └── inspect_dataset.py
-├── preprocessing/              # Phase 1 inspector, validator, cleaner & mapper
-│   ├── __init__.py
-│   ├── data_cleaner.py
-│   ├── data_inspector.py
-│   ├── data_validator.py
-│   └── zone_mapper.py
-├── producer/                   # Phase 2 chronological Kafka replay producer
-│   ├── __init__.py
-│   ├── event_serializer.py
-│   ├── producer.py
-│   └── replay_config.py
-├── reports/
-│   ├── *.png, *.json           # Phase 1 inspection, validation & mapping reports
-│   ├── phase5/                 # 5 CSVs, 5 PNGs, PHASE5_REPORT.md
-│   ├── phase6/                 # 5 CSVs, JSON summary, 10 PNGs, PHASE6_REPORT.md
-│   └── phase7/                 # Architecture diagrams, final report, demo guide,
-│       └── screenshots/        # checklist, presentation & screenshot guide
-├── tests/                      # 46 automated Pytest tests (Phases 1–6)
-│   ├── test_consumer.py
-│   ├── test_elasticsearch.py
-│   ├── test_kafka_integration.py
-│   ├── test_phase1.py
-│   ├── test_phase5.py
-│   ├── test_phase6.py
-│   └── test_producer.py
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
-```
+## 🗺 Kibana Dashboards
 
-## 12. Phase-Wise Implementation
+| Dashboard | Panels | Local URL (when Docker stack is running) |
+| :--- | :---: | :--- |
+| **NYC Live Ride-Demand Heatmap** | **`7`** | `http://localhost:5601/app/dashboards#/view/p13-nyc-live-ride-demand-heatmap` |
+| **NYC Taxi Demand Analytics** | **`4`** | `http://localhost:5601/app/dashboards#/view/p13-nyc-taxi-demand-analytics` |
 
-| Phase | Focus Area | Status | Key Outputs |
-| --- | --- | --- | --- |
-| Phase 1 | Dataset Inspection & Preparation | Completed | Cleaned/enriched Parquet, GeoJSON, validation reports, 5 charts |
-| Phase 2 | Apache Kafka Producer Development | Completed | Docker KRaft Kafka, `taxi-trips` topic, replay producer, unit & integration tests |
-| Phase 3 | Consumer & 5-Min Window Aggregation | Completed | Validator, LRU dedup, tumbling windows, high-demand detector, checkpointing |
-| Phase 4 | Elasticsearch & Kibana Dashboard | Completed | `taxi-demand-windows` & `taxi-zones` indices, bulk indexer, 7-panel heatmap dashboard |
-| Phase 5 | Reliability & Performance Testing | Completed | 5 CSVs, 5 PNGs, `10/10` reliability PASS, `7/7` consistency PASS, `PHASE5_REPORT.md` |
-| Phase 6 | Analytics & Evaluation | Completed | 5 CSVs, JSON summary, 10 PNGs, 4-panel analytics dashboard, `PHASE6_REPORT.md` |
-| Phase 7 | Documentation & Final Demonstration | Completed (screenshots pending manual capture) | Architecture diagrams, `FINAL_PROJECT_REPORT.md`, `DEMO_GUIDE.md`, checklist, presentation outline |
+- **Heatmap Dashboard (7 panels):** Total Trips & Active Zones KPI, High-Demand Zones metric, NYC Geographic Heatmap (`geo_point` + `geo_shape` boundaries + hotspots), Top 10 Pickup Zones, 5-Minute Demand Trend, Borough Comparison, High-Demand Table.
+- **Analytics Dashboard (4 panels):** Peak-Demand Windows, Borough-Wise Demand Distribution donut, High-Demand Zone Frequency, Demand Contribution by Zone.
 
-## 13. Kafka Producer Implementation
+---
 
-- Located in `producer/producer.py`, `producer/event_serializer.py`, and `producer/replay_config.py`.
-- Streams cleaned Parquet records in configurable batches (`--batch-size`, default `50000`).
-- Supports `--replay-speed`, `--start-time`, `--end-time`, `--max-records`, `--start-offset`, `--resume`, and `--checkpoint-file`.
-- Serializes nullable `passenger_count` safely as JSON `null`, attaches a UUID `event_id`, logs live throughput and delivery errors, and shuts down cleanly on Ctrl+C (`SIGINT`/`SIGTERM`).
+## 📓 Google Colab Notebooks
 
-## 14. Consumer and Aggregation Implementation
+| Notebook | Description | Embedded Plots |
+| :--- | :--- | :---: |
+| [`LIVE_RIDE_DEMAND_NYC.ipynb`](LIVE_RIDE_DEMAND_NYC.ipynb) | Full Google Colab notebook with saved interactive outputs | Interactive |
+| [`P13_Interactive_Data_Engineering_Analysis.ipynb`](reports/phase7/colab/P13_Interactive_Data_Engineering_Analysis.ipynb) | Exact **30-cell** lifecycle analysis + accuracy & PASS/FAIL validation | **`26` standalone PNGs** |
+| [`P13_Live_Ride_Demand_Heatmap_Complete.ipynb`](reports/phase7/colab/P13_Live_Ride_Demand_Heatmap_Complete.ipynb) | Granular **103-cell** step-by-step walkthrough (starts at Environment Setup) | **`17` embedded PNGs** |
 
-- Located in `consumer/consumer.py`, `consumer/event_validator.py`, `consumer/window_aggregator.py`, and `consumer/consumer_config.py`.
-- Connects with manual offset commits (`enable_auto_commit=False`).
-- Validates JSON syntax, schema completeness, timestamp ordering, location IDs, and non-negative numeric values.
-- Deduplicates `event_id` values, enforces event-time watermarks, computes 5-minute zone demand windows, flags high demand (`--high-demand-threshold`, default `10`; demo stream configured at `5`), and supports `--state-file` / `--resume-state` persistence across restarts.
-- Includes Windows `kafka-python-ng` closed-selector FD recovery inside `_poll_safely()` and defers Kafka offset commits until window outputs are safely persisted.
+See [`reports/phase7/colab/COLAB_README.md`](reports/phase7/colab/COLAB_README.md) for Google Drive & Colab setup instructions.
 
-## 15. Elasticsearch Indexing
+---
 
-- Docker service `p13-elasticsearch` (`elasticsearch:8.17.3`, single-node, `-Xms512m -Xmx512m`, persistent volume `es_data`).
-- **`taxi-demand-windows`** (`109` demo docs): `document_id` (`keyword`), `@timestamp` / `window_start` / `window_end` (`date`), `PULocationID` (`integer`), `pickup_zone` (`keyword` + `.text`), `pickup_borough` (`keyword`), `trip_count` / passenger fields (`integer`), distance/fare totals and averages (`double`), `is_high_demand` (`boolean`), `demand_level` (`keyword`), `zone_centroid` (`geo_point`, omitted when null).
-- **`taxi-zones`** (`263` docs): `LocationID` (`integer`), `Zone` / `Borough` / `service_zone` (`keyword`), `geometry` (`geo_shape`), `zone_centroid` (`geo_point`).
-
-## 16. Kibana Dashboards
-
-- **Original Dashboard — `NYC Live Ride-Demand Heatmap` (`7` panels):**  
-  `http://localhost:5601/app/dashboards#/view/p13-nyc-live-ride-demand-heatmap`  
-  Panels: Total Trips & Active Zones KPI, High-Demand Zones metric, NYC Pickup Demand Geographic Heatmap, Top 10 Pickup Zones, Five-Minute Pickup Demand Trend, Borough Demand Comparison, and High-Demand Zone Windows table.
-- **Companion Analytics Dashboard — `NYC Taxi Demand Analytics` (`4` panels):**  
-  `http://localhost:5601/app/dashboards#/view/p13-nyc-taxi-demand-analytics`  
-  Panels: Peak-Demand Windows, Borough-Wise Demand Distribution, High-Demand Zone Frequency, and Demand Contribution by Zone.
-- Both dashboards share data views `p13-taxi-demand-windows` and `p13-taxi-zones`.
-
-## 17. Reliability and Performance Testing (Phase 5 – Isolated Benchmark Scope)
-
-All Phase 5 benchmarks ran on isolated ephemeral Kafka topics (`p13-p5-*`) and indices (`taxi-demand-windows-p5-*`) so demonstration data was never modified.
-
-| Stage | Scenario | Config | Throughput (events/s) | Avg Latency (ms/event) | Delivery / Result |
-| --- | --- | --- | --- | --- | --- |
-| Producer | `prod_1` | `100x`, `n=200` | `67.46` | `14.8243` | `100.0%` (`0` failed) |
-| Producer | `prod_2` | `1000x`, `n=500` | `160.75` | `6.2208` | `100.0%` (`0` failed) |
-| Producer | `prod_3` | `10000x`, `n=1000` | `185.77` | `5.3830` | `100.0%` (`0` failed) |
-| Producer | `prod_4` | `100000x`, `n=2000` | `213.04` | `4.6939` | `100.0%` (`0` failed) |
-| Consumer | `cons_1` | `JSONL_ONLY`, `n=500` | `988.25` | `1.0119` | `100.0%` |
-| Consumer | `cons_2` | `JSONL_ONLY`, `n=1000` | `3053.91` | `0.3274` | `100.0%` |
-| Consumer | `cons_3` | `JSONL_ONLY`, `n=2000` | `8461.35` | `0.1182` | `100.0%` |
-| Consumer | `cons_4` | `ES+JSONL`, `n=1000` | `164.33` | `6.0853` | `100.0%` (`168` docs) |
-| End-to-End | `e2e_1` | `10000x`, `n=250` | `55.42` | `18.0449` | `100.0%` (`53` docs) |
-| End-to-End | `e2e_2` | `10000x`, `n=500` | `111.68` | `8.9543` | `100.0%` (`100` docs) |
-| End-to-End | `e2e_3` | `100000x`, `n=1000` | `104.47` | `9.5722` | `100.0%` (`168` docs) |
-
-- **Reliability Scenarios (`reports/phase5/reliability_test_results.csv`):** **`10 / 10 (100.0%) PASS`** — duplicates (`REL-01`), invalid JSON (`REL-02`), missing fields (`REL-03`), invalid timestamps (`REL-04`), negative fares (`REL-05`), consumer restart (`REL-06`), Kafka poll interruption recovery (`REL-07`), Elasticsearch outage retry & deferred commit (`REL-08`), state checkpoint resume (`REL-09`), and reprocessing idempotency (`REL-10`).
-- **Data Consistency (`reports/phase5/data_consistency_report.csv`):** **`7 / 7 (100.0%) PASS`** (`500` sent = `500` Kafka msgs = `500` unique IDs = `500` consumer trips = `500` ES trips across `100` unique docs, `0` incomplete open windows).
-
-## 18. Analytics and Evaluation (Phase 6)
-
-Findings keep experimental scopes strictly separated:
-
-- **600-Trip Demonstration Stream Scope (`taxi-demand-windows`, `109` docs):**
-  - **Windows:** `2` five-minute windows (`2025-01-01T00:05:00`–`00:10:00`: **`370`** trips, `61` active zones, `30` high-demand; `00:10:00`–`00:15:00`: **`230`** trips, `48` active zones, `18` high-demand, truncated at replay cap). Mean = `300.0` trips/window (std dev `98.99`).
-  - **Zones:** `66` active of `265` catalog zones (`24.91%`). Top 10 account for `262 / 600` (`43.67%`), led by `Greenwich Village South (#114)` (`36`, `6.0%`), `JFK Airport (#132)` (`31`, `5.17%`), `Lincoln Square East (#142)` (`29`, `4.83%`), `Midtown Center (#161)` (`26`, `4.33%`), and `LaGuardia Airport (#138)` (`24`, `4.0%`).
-  - **Boroughs:** `Manhattan` `530` (`88.33%`), `Queens` `62` (`10.33%`), `Brooklyn` `7` (`1.17%`), `N/A` `1` (`0.17%`, ID `265`). `Bronx`, `Staten Island`, `Unknown`, and `EWR` had `0` pickups in this 10-minute slice.
-  - **High-Demand (threshold `>= 5`):** `48 / 109` zone-windows (`44.04%`, `486` trips / `81.0%`) across `31` unique zones (`17` zones high-demand in both windows; max single zone-window = `24` pickups in `Greenwich Village South` at `00:05`).
-- **Full January 2025 Cleaned Dataset Baseline Scope (`3,330,984` trips):**
-  - `8,941` five-minute windows; mean `372.55` trips/window; peak 5-minute window `1,103` trips (`2025-01-16T18:20:00`); peak hour `18:00` (`254,014` trips) vs trough hour `04:00` (`18,526` trips).
-
-Generated artifacts in `reports/phase6/`: `5` CSVs, `phase6_summary.json`, `PHASE6_REPORT.md`, and `10` PNG charts.
-
-## 19. Installation Instructions (Windows PowerShell)
+## 🚀 Quick Start (Windows PowerShell)
 
 ```powershell
-# 1. Navigate to the project directory
-Set-Location "C:\Users\Harshitha\OneDrive\Documents\Live Ride\P13_Ride_Demand_Heatmap"
+# 1. Clone & enter repository
+git clone https://github.com/vemalaharshitha/P13-Live-Ride-Demand-Heatmap.git
+cd P13-Live-Ride-Demand-Heatmap
 
-# 2. Create and activate the virtual environment (if not already present)
+# 2. Create virtual environment & install dependencies
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 3. Install Python dependencies
 python -m pip install -r requirements.txt
-```
 
-Docker Desktop must be installed and running for Kafka, Elasticsearch, and Kibana.
-
-## 20. Execution Instructions
-
-See [reports/phase7/DEMO_GUIDE.md](reports/phase7/DEMO_GUIDE.md) for the complete 16-step live walkthrough.
-
-```powershell
-# Start Kafka, Elasticsearch, and Kibana (preserves persistent volumes)
+# 3. Start Kafka (KRaft), Elasticsearch 8.17.3 & Kibana 8.17.3
 docker compose up -d
 
-# Provision Kibana data views and both dashboards
+# 4. Provision both Kibana dashboards & data views
 .\.venv\Scripts\python.exe -m elastic.kibana_setup
 
-# Run consumer with Elasticsearch indexing & state checkpointing
-.\.venv\Scripts\python.exe -m consumer.consumer --group-id p13-phase4-es-consumer --auto-offset-reset earliest --high-demand-threshold 5 --enable-elasticsearch --state-file data\processed\consumer_state.json --resume-state
+# 5. Start consumer with Elasticsearch indexing & state checkpointing (Terminal A)
+.\.venv\Scripts\python.exe -m consumer.consumer --group-id p13-demo-live-consumer --auto-offset-reset latest --high-demand-threshold 5 --enable-elasticsearch --state-file data\processed\consumer_state.json --resume-state
 
-# Replay a small demonstration sample via the producer
+# 6. Replay a 600-trip sample via producer (Terminal B)
 .\.venv\Scripts\python.exe -m producer.producer --start-time "2025-01-01T00:05:00" --max-records 600 --replay-speed 10000 --checkpoint-file data\processed\demo_producer_checkpoint.json
-
-# Run Phase 5 benchmarks & reliability suite (isolated topics/indices)
-.\.venv\Scripts\python.exe -m benchmarks.phase5_suite
-
-# Run Phase 6 analytics & 10 charts
-.\.venv\Scripts\python.exe -m analytics.phase6_analytics
-
-# Stop services safely (NEVER use `docker compose down -v` if you want to keep data)
-docker compose stop
 ```
 
-## 21. Testing Instructions
+> **Note:** Raw NYC TLC datasets (`yellow_tripdata_2025-01.parquet` & `taxi_zones.zip`) are excluded from Git via `.gitignore` and can be downloaded from the [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) page.  
+> **Safe Shutdown:** Use `docker compose stop` — **never** run `docker compose down -v` if you want to keep `kafka_data` and `es_data`.
+
+---
+
+## 🧪 Testing & Verification
 
 ```powershell
 # Unit & artifact regression suite (no live services required)
 .\.venv\Scripts\python.exe -m pytest tests/ -v
 
-# Full regression + live Kafka, Elasticsearch, Kibana, Phase 5 & Phase 6 integration tests
-$env:RUN_KAFKA_INTEGRATION="1"
-$env:RUN_ELASTIC_INTEGRATION="1"
-$env:RUN_PHASE5_INTEGRATION="1"
-$env:RUN_PHASE6_INTEGRATION="1"
+# Full regression + live Kafka, Elasticsearch, Kibana, Phase 5 & Phase 6 E2E suite
+$env:RUN_KAFKA_INTEGRATION="1"; $env:RUN_ELASTIC_INTEGRATION="1"; $env:RUN_PHASE5_INTEGRATION="1"; $env:RUN_PHASE6_INTEGRATION="1"
 .\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
 
-Latest verified test results:
-- **Unit & artifact suite:** `41 passed, 5 skipped in 6.64s`
-- **Full live integration & regression suite:** `46 passed in 22.57s`
-
-## 22. Results and Observations
-
-- All `3,330,984` valid trips retain chronological ordering and valid zone mappings.
-- Idempotent Elasticsearch upserts and commit-after-persistence prevent duplicate documents and silent data loss during restarts or transient outages (`10/10` reliability PASS, `7/7` consistency PASS, `100.0%` E2E delivery).
-- Synchronous Elasticsearch bulk indexing + refresh dominates consumer latency (`6.0853 ms/event` vs `0.1182–1.0119 ms/event` in-memory/JSONL), demonstrating a clear storage-sink bottleneck relative to Kafka consumption speed.
-- Early-morning demand (`2025-01-01T00:05:00`) concentrates heavily in Manhattan (`88.33%`) and Queens airports (`JFK`, `LaGuardia`), while `31` zones drive `81.0%` of total demo pickups.
-
-## 23. Limitations
-
-- **Simulated streaming:** Replays historical Parquet records rather than consuming live taxi GPS streams.
-- **Narrow demonstration window:** The live `taxi-demand-windows` index holds `600` replayed trips (`10` minutes), so `Bronx`, `Staten Island`, `Unknown`, and `EWR` show zero pickups and the second 5-minute window is truncated mid-window.
-- **Development-scale topology:** Single-broker Kafka (`partitions=1`, `replication-factor=1`) and single-node Elasticsearch (`512m` JVM heap) without TLS/authentication.
-- **Manual screenshots:** Automated browser screenshot capture could not run because Chrome remote debugging was unavailable; see [reports/phase7/screenshots/README.md](reports/phase7/screenshots/README.md).
-
-## 24. Future Enhancements
-
-- Scale Kafka to multiple brokers/partitions keyed by `PULocationID` and Elasticsearch to a multi-node cluster with ILM retention policies.
-- Enable TLS, authentication, and RBAC for Kafka, Elasticsearch, and Kibana.
-- Replay multi-day or full-month slices into a dedicated index to visualize outer-borough and weekday/weekend demand patterns in Kibana.
-- Add dead-letter queue (DLQ) Kafka topics for rejected events and Prometheus/Grafana metrics exporting.
-
-## 25. Conclusion
-
-P-13 successfully demonstrates a reproducible, fault-tolerant, and thoroughly tested streaming data engineering pipeline for NYC Yellow Taxi pickup demand analysis. Across seven phases, the system delivers validated preprocessing, accelerated Kafka replay, deduplicated five-minute tumbling-window aggregation, idempotent Elasticsearch geospatial indexing, dual Kibana dashboards, verified reliability and performance benchmarks, and grounded statistical analytics.
+**Latest Verified Run:** **`46 passed in 28.17s`** (`0` failed, `0` skipped).
 
 ---
 
-### Additional Phase 7 Deliverables
-- [Final Project Report](reports/phase7/FINAL_PROJECT_REPORT.md)
-- [Execution & Demonstration Guide](reports/phase7/DEMO_GUIDE.md)
-- [Submission Checklist](reports/phase7/SUBMISSION_CHECKLIST.md)
-- [Presentation Outline (12 Slides)](reports/phase7/PRESENTATION_OUTLINE.md)
-- [Manual Screenshot Capture Guide](reports/phase7/screenshots/README.md)
+<details>
+<summary><b>📂 Repository Structure</b></summary>
+
+```text
+P13-Live-Ride-Demand-Heatmap/
+├── analytics/                  # Phase 6 analytics engine & 10-chart generator
+├── benchmarks/                 # Phase 5 isolated performance & reliability suite
+├── config/                     # Shared path & logging settings
+├── consumer/                   # Phase 3 Kafka consumer, validator, dedup & 5-min windows
+├── data/processed/             # GeoJSON boundaries, JSONL outputs & checkpoints
+├── elastic/                    # Phase 4 ES mappings, bulk indexer & Kibana setup
+├── notebooks/                  # Dataset inspection helper script
+├── preprocessing/              # Phase 1 inspector, validator, cleaner & zone mapper
+├── producer/                   # Phase 2 chronological Kafka replay producer
+├── reports/
+│   ├── *.png, *.json           # Phase 1 inspection, validation & mapping reports
+│   ├── phase5/                 # 5 CSVs, 5 PNGs, PHASE5_REPORT.md
+│   ├── phase6/                 # 5 CSVs, JSON summary, 10 PNGs, PHASE6_REPORT.md
+│   └── phase7/                 # Diagrams, final report, demo guide, checklist, slides & Colab
+├── tests/                      # 46 automated Pytest tests (Phases 1–6)
+├── LIVE_RIDE_DEMAND_NYC.ipynb  # Full Google Colab notebook
+├── docker-compose.yml          # Kafka 3.9.0 KRaft, Elasticsearch 8.17.3, Kibana 8.17.3
+├── requirements.txt
+└── README.md
+```
+
+</details>
+
+<details>
+<summary><b>⚠️ Known Limitations & Future Enhancements</b></summary>
+
+**Limitations**
+- Replays historical January 2025 Parquet trips rather than live GPS telemetry.
+- Demo Elasticsearch index covers a 10-minute / 600-trip window (`Bronx`, `Staten Island`, `Unknown`, `EWR` show zero pickups in that narrow slice).
+- Single-broker Kafka (`partitions=1`) and single-node Elasticsearch (`512m` heap) without TLS/authentication reflect a local development topology.
+- Docker Desktop RAM is constrained (`1.915 GiB`); Kibana Node heap is tuned to `640 MB` to prevent OOM restarts.
+
+**Future Enhancements**
+- Multi-broker Kafka partitioning keyed by `PULocationID` and multi-node Elasticsearch with ILM policies.
+- TLS, authentication, and RBAC across Kafka, Elasticsearch, and Kibana.
+- Dead-letter queue (DLQ) topic for rejected events and Prometheus/Grafana observability.
+- Multi-day replay into a dedicated index for outer-borough and weekday/weekend patterns.
+
+</details>
+
+---
+
+## 📚 Documentation & Reports
+
+| Document | Link |
+| :--- | :--- |
+| Final Academic Report (25 sections) | [`reports/phase7/FINAL_PROJECT_REPORT.md`](reports/phase7/FINAL_PROJECT_REPORT.md) |
+| Live Demonstration Guide (16 steps) | [`reports/phase7/DEMO_GUIDE.md`](reports/phase7/DEMO_GUIDE.md) |
+| 12-Slide Presentation Outline | [`reports/phase7/PRESENTATION_OUTLINE.md`](reports/phase7/PRESENTATION_OUTLINE.md) |
+| Submission Checklist | [`reports/phase7/SUBMISSION_CHECKLIST.md`](reports/phase7/SUBMISSION_CHECKLIST.md) |
+| Phase 5 Reliability & Performance Report | [`reports/phase5/PHASE5_REPORT.md`](reports/phase5/PHASE5_REPORT.md) |
+| Phase 6 Analytics & Evaluation Report | [`reports/phase6/PHASE6_REPORT.md`](reports/phase6/PHASE6_REPORT.md) |
+| Google Colab Setup Guide | [`reports/phase7/colab/COLAB_README.md`](reports/phase7/colab/COLAB_README.md) |
+| Manual Kibana Screenshot Checklist | [`reports/phase7/screenshots/README.md`](reports/phase7/screenshots/README.md) |
+
+---
+
+<div align="center">
+
+Built for **MDI3005 – Advanced Data Engineering** · Data source: [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
+
+</div>
