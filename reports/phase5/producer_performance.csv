@@ -1,0 +1,5 @@
+scenario_id,replay_speed,target_events,total_events_produced,successful_events,failed_events,total_execution_time_s,events_per_second,avg_publishing_latency_ms
+prod_1,100.0,200,200,200,0,2.9649,67.46,14.8243
+prod_2,1000.0,500,500,500,0,3.1104,160.75,6.2208
+prod_3,10000.0,1000,1000,1000,0,5.383,185.77,5.383
+prod_4,100000.0,2000,2000,2000,0,9.3879,213.04,4.6939

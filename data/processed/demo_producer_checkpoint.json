@@ -1,0 +1,13 @@
+{
+  "filter_signature": {
+    "input_parquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\yellow_tripdata_2025-01_cleaned.parquet",
+    "start_timestamp": "2025-01-01T00:05:00",
+    "end_timestamp": null,
+    "topic": "taxi-trips"
+  },
+  "next_record_offset": 600,
+  "last_pickup_timestamp": "2025-01-01T00:12:21",
+  "records_sent": 600,
+  "failed_deliveries": 0,
+  "completion_status": "completed"
+}

@@ -1,0 +1,45 @@
+{
+  "input_parquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\yellow_tripdata_2025-01.parquet",
+  "cleaned_parquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\yellow_tripdata_2025-01_cleaned.parquet",
+  "zone_enriched_parquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\yellow_tripdata_2025-01_zone_enriched.parquet",
+  "total_input_records": 3475226,
+  "retained_valid_records": 3330984,
+  "removed_invalid_records": 144242,
+  "retention_rate_pct": 95.8494,
+  "removal_reasons_counts": {
+    "missing_pickup_timestamp": 0,
+    "missing_dropoff_timestamp": 0,
+    "pickup_after_dropoff": 124,
+    "invalid_or_unmapped_pickup_location": 0,
+    "invalid_or_unmapped_dropoff_location": 0,
+    "negative_or_missing_trip_distance": 0,
+    "negative_passenger_count": 0,
+    "negative_or_missing_fare_amount": 144118
+  },
+  "is_chronologically_sorted": true,
+  "cleaned_pickup_min": "2024-12-31T20:47:55",
+  "cleaned_pickup_max": "2025-02-01T00:00:44",
+  "cleaned_columns": [
+    "tpep_pickup_datetime",
+    "tpep_dropoff_datetime",
+    "PULocationID",
+    "DOLocationID",
+    "passenger_count",
+    "trip_distance",
+    "fare_amount"
+  ],
+  "enriched_columns": [
+    "tpep_pickup_datetime",
+    "tpep_dropoff_datetime",
+    "PULocationID",
+    "DOLocationID",
+    "passenger_count",
+    "trip_distance",
+    "fare_amount",
+    "pickup_borough",
+    "pickup_zone",
+    "pickup_service_zone"
+  ],
+  "cleaned_file_size_mb": 45.74,
+  "enriched_file_size_mb": 50.34
+}

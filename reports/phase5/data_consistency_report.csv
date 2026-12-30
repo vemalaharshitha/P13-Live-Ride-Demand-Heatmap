@@ -1,0 +1,8 @@
+check_name,expected_value,actual_value,discrepancy,status
+Producer Sent vs Target Events,500,500,0,PASS
+Kafka Topic Messages vs Producer Sent,500,500,0,PASS
+Kafka Unique event_id Count,500,500,0,PASS
+Consumer Validated & Aggregated Trip Sum,500,500,0,PASS
+Elasticsearch Indexed Trip Sum vs Consumer,500,500,0,PASS
+Elasticsearch Unique Document IDs (No Duplicates),100,100,0,PASS
+Incomplete Open Windows Remaining After Flush,0,0,0,PASS

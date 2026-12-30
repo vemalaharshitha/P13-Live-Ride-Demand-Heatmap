@@ -1,0 +1,101 @@
+{
+  "zip_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\taxi_zones.zip",
+  "zip_entries": [
+    {
+      "filename": "taxi_zones/",
+      "is_dir": true,
+      "file_size_bytes": 0,
+      "compressed_size_bytes": 0
+    },
+    {
+      "filename": "taxi_zones/taxi_zones.cpg",
+      "is_dir": false,
+      "file_size_bytes": 5,
+      "compressed_size_bytes": 7
+    },
+    {
+      "filename": "taxi_zones/taxi_zones.dbf",
+      "is_dir": false,
+      "file_size_bytes": 59927,
+      "compressed_size_bytes": 8816
+    },
+    {
+      "filename": "taxi_zones/taxi_zones.prj",
+      "is_dir": false,
+      "file_size_bytes": 565,
+      "compressed_size_bytes": 339
+    },
+    {
+      "filename": "taxi_zones/taxi_zones.shp",
+      "is_dir": false,
+      "file_size_bytes": 1586264,
+      "compressed_size_bytes": 1010709
+    },
+    {
+      "filename": "taxi_zones/taxi_zones.shx",
+      "is_dir": false,
+      "file_size_bytes": 2204,
+      "compressed_size_bytes": 1537
+    }
+  ],
+  "boundary_files": {
+    "extracted_files": [
+      "taxi_zones\\taxi_zones.cpg",
+      "taxi_zones\\taxi_zones.dbf",
+      "taxi_zones\\taxi_zones.prj",
+      "taxi_zones\\taxi_zones.shp",
+      "taxi_zones\\taxi_zones.shx"
+    ],
+    "extensions_found": [
+      ".cpg",
+      ".dbf",
+      ".prj",
+      ".shp",
+      ".shx"
+    ],
+    "primary_boundary_file": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\taxi_zones_extracted\\taxi_zones\\taxi_zones.shp"
+  },
+  "source_crs": "EPSG:2263",
+  "target_crs": "EPSG:4326",
+  "shape_feature_count": 263,
+  "unique_shape_location_id_count": 263,
+  "duplicate_shape_location_ids": [],
+  "lookup_zone_count": 265,
+  "matched_location_ids_count": 263,
+  "lookup_ids_without_geometry": [
+    {
+      "LocationID": 264,
+      "Borough": "Unknown",
+      "Zone": "N/A"
+    },
+    {
+      "LocationID": 265,
+      "Borough": "N/A",
+      "Zone": "Outside of NYC"
+    }
+  ],
+  "shape_ids_missing_from_lookup": [],
+  "geometry_types": {
+    "Polygon": 240,
+    "MultiPolygon": 23
+  },
+  "invalid_geometry_count": 0,
+  "empty_geometry_count": 0,
+  "null_geometry_count": 0,
+  "output_columns": [
+    "OBJECTID",
+    "Shape_Leng",
+    "Shape_Area",
+    "shp_zone",
+    "LocationID",
+    "shp_borough",
+    "geometry",
+    "Borough",
+    "Zone",
+    "service_zone"
+  ],
+  "outputs": {
+    "geojson_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\taxi_zones_enriched.geojson",
+    "geoparquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\P13_Ride_Demand_Heatmap\\data\\processed\\taxi_zones_enriched.parquet"
+  }
+}

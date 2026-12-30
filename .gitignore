@@ -1,0 +1,16 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Large raw & processed binary datasets (reproducible from NYC TLC)
+data/raw/*.parquet
+data/raw/*.zip
+data/processed/*.parquet
+data/processed/taxi_zones_extracted/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

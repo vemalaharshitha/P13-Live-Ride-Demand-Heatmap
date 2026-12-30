@@ -1,0 +1,5 @@
+scenario_id,target_events,elasticsearch_enabled,total_events_consumed,valid_events,rejected_events,duplicate_events,completed_windows,es_documents_indexed,processing_time_s,events_per_second,avg_processing_latency_ms
+cons_1,500,JSONL_ONLY,500,500,0,0,100,0,0.5059,988.25,1.0119
+cons_2,1000,JSONL_ONLY,1000,1000,0,0,168,0,0.3274,3053.91,0.3274
+cons_3,2000,JSONL_ONLY,2000,2000,0,0,254,0,0.2364,8461.35,0.1182
+cons_4,1000,ES+JSONL,1000,1000,0,0,168,168,6.0853,164.33,6.0853

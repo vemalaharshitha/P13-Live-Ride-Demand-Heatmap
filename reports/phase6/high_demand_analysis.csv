@@ -1,0 +1,32 @@
+PULocationID,pickup_zone,pickup_borough,high_demand_windows,total_high_demand_pickups,max_window_pickups,avg_pickups_when_high_demand,avg_fare_amount,avg_trip_distance
+114,Greenwich Village South,Manhattan,2,36,24,18.0,15.76,2.38
+132,JFK Airport,Queens,2,31,24,15.5,61.88,15.28
+142,Lincoln Square East,Manhattan,2,29,16,14.5,14.8,2.3
+161,Midtown Center,Manhattan,2,26,15,13.0,19.67,3.07
+138,LaGuardia Airport,Queens,2,24,17,12.0,37.04,8.78
+239,Upper West Side South,Manhattan,2,24,13,12.0,13.32,2.19
+249,West Village,Manhattan,2,24,13,12.0,17.92,2.87
+79,East Village,Manhattan,2,23,14,11.5,17.65,3.07
+263,Yorkville West,Manhattan,2,23,12,11.5,14.06,2.34
+237,Upper East Side South,Manhattan,2,22,16,11.0,10.36,1.36
+164,Midtown South,Manhattan,2,19,10,9.5,17.92,2.77
+113,Greenwich Village North,Manhattan,2,17,10,8.5,15.5,2.51
+107,Gramercy,Manhattan,2,15,8,7.5,17.12,2.84
+68,East Chelsea,Manhattan,2,14,8,7.0,28.9,4.7
+144,Little Italy/NoLiTa,Manhattan,2,13,8,6.5,13.45,1.77
+48,Clinton East,Manhattan,2,12,7,6.0,27.08,3.84
+229,Sutton Place/Turtle Bay North,Manhattan,2,11,6,5.5,11.17,1.78
+158,Meatpacking/West Village West,Manhattan,1,16,16,16.0,15.52,2.03
+148,Lower East Side,Manhattan,1,13,13,13.0,12.9,1.91
+163,Midtown North,Manhattan,1,12,12,12.0,21.03,3.57
+141,Lenox Hill West,Manhattan,1,10,10,10.0,10.84,1.8
+234,Union Sq,Manhattan,1,10,10,10.0,18.19,2.89
+186,Penn Station/Madison Sq West,Manhattan,1,9,9,9.0,22.76,3.44
+162,Midtown East,Manhattan,1,8,8,8.0,16.01,1.57
+170,Murray Hill,Manhattan,1,8,8,8.0,15.86,2.75
+137,Kips Bay,Manhattan,1,7,7,7.0,11.62,1.77
+246,West Chelsea/Hudson Yards,Manhattan,1,7,7,7.0,13.42,1.66
+43,Central Park,Manhattan,1,6,6,6.0,14.97,1.32
+236,Upper East Side North,Manhattan,1,6,6,6.0,13.38,2.35
+238,Upper West Side North,Manhattan,1,6,6,6.0,11.98,1.74
+231,TriBeCa/Civic Center,Manhattan,1,5,5,5.0,22.32,4.03

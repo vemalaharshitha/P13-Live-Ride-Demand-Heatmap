@@ -1,0 +1,51 @@
+{
+  "parquet_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\yellow_tripdata_2025-01.parquet",
+  "zone_lookup_path": "C:\\Users\\Harshitha\\OneDrive\\Documents\\Live Ride\\taxi_zone_lookup.csv",
+  "total_records": 3475226,
+  "valid_records": 3330984,
+  "invalid_records": 144242,
+  "valid_percentage": 95.8494,
+  "invalid_percentage": 4.1506,
+  "invalid_records_by_reason": {
+    "missing_pickup_timestamp": 0,
+    "missing_dropoff_timestamp": 0,
+    "pickup_after_dropoff": 124,
+    "invalid_or_unmapped_pickup_location": 0,
+    "invalid_or_unmapped_dropoff_location": 0,
+    "negative_or_missing_trip_distance": 0,
+    "negative_passenger_count": 0,
+    "negative_or_missing_fare_amount": 144118
+  },
+  "missing_values": {
+    "VendorID": 0,
+    "tpep_pickup_datetime": 0,
+    "tpep_dropoff_datetime": 0,
+    "passenger_count": 540149,
+    "trip_distance": 0,
+    "RatecodeID": 540149,
+    "store_and_fwd_flag": 540149,
+    "PULocationID": 0,
+    "DOLocationID": 0,
+    "payment_type": 0,
+    "fare_amount": 0,
+    "extra": 0,
+    "mta_tax": 0,
+    "tip_amount": 0,
+    "tolls_amount": 0,
+    "improvement_surcharge": 0,
+    "total_amount": 0,
+    "congestion_surcharge": 540149,
+    "Airport_fee": 540149,
+    "cbd_congestion_fee": 0
+  },
+  "duplicate_records": 0,
+  "notes": {
+    "passenger_count_missing_policy": "Missing passenger_count values are tracked in missing_values and retained unless negative (< 0), because NYC TLC vendor/flex feeds frequently omit passenger_count on otherwise valid trips.",
+    "special_mapped_zone_counts": {
+      "pickup_id_264_unknown": 8141,
+      "pickup_id_265_outside_nyc": 1380,
+      "dropoff_id_264_unknown": 11976,
+      "dropoff_id_265_outside_nyc": 12086
+    }
+  }
+}

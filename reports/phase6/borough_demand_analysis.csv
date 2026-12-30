@@ -1,0 +1,9 @@
+borough,total_pickups,pct_of_total_demand,active_zones,catalog_zones,avg_pickups_per_active_zone,avg_pickups_per_catalog_zone,high_demand_windows,unique_high_demand_zones,total_trip_distance,avg_trip_distance,total_fare_amount,avg_fare_amount
+Manhattan,530,88.33,51,69,10.39,7.68,44,29,1316.05,2.4831,8509.51,16.0557
+Queens,62,10.33,8,69,7.75,0.9,4,2,713.65,11.5105,2933.43,47.3134
+Brooklyn,7,1.17,6,61,1.17,0.11,0,0,58.71,8.3871,248.61,35.5157
+N/A,1,0.17,1,1,1.0,1.0,0,0,0.0,0.0,450.0,450.0
+Bronx,0,0.0,0,43,0.0,0.0,0,0,0.0,0.0,0.0,0.0
+Staten Island,0,0.0,0,20,0.0,0.0,0,0,0.0,0.0,0.0,0.0
+Unknown,0,0.0,0,2,0.0,0.0,0,0,0.0,0.0,0.0,0.0
+EWR,0,0.0,0,1,0.0,0.0,0,0,0.0,0.0,0.0,0.0

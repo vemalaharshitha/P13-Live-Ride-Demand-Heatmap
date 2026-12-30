@@ -1,0 +1,11 @@
+scenario_id,scenario_name,status,duration_ms,details
+REL-01,Duplicate event injection,PASS,6014.28,"consumed=15, duplicates_skipped=5, es_trips=10"
+REL-02,Invalid JSON messages,PASS,6037.94,"valid=5, rejected=2, reasons=['malformed_json', 'invalid_json_type'], es_trips=5"
+REL-03,Missing required fields,PASS,6080.95,"valid=5, rejected=1, reasons=['missing_required_fields:tpep_pickup_datetime,tpep_dropoff_datetime,DOLocationID,passenger_count,trip_distance,fare_amount'], es_trips=5"
+REL-04,Invalid timestamps,PASS,5958.45,"valid=5, rejected=2, reasons=['invalid_pickup_timestamp', 'pickup_after_dropoff'], es_trips=5"
+REL-05,Negative fare values,PASS,6092.69,"valid=5, rejected=1, reasons=['invalid_fare_amount'], es_trips=5"
+REL-06,Consumer restart,PASS,5877.55,"run1_valid=15, run2_valid=15, es_trips=30"
+REL-07,Kafka interruption and recovery,PASS,5929.6,"recovered_after_poll_interrupt=True, valid=12, es_trips=12"
+REL-08,Elasticsearch interruption and recovery,PASS,5967.63,"uncommitted_on_outage=True, es_retries=2, es_trips=10"
+REL-09,Consumer state checkpoint and resume,PASS,6225.15,"restored_window_161_trips=5, total_es_trips=6"
+REL-10,Reprocessing and idempotent indexing,PASS,11030.49,"reprocessed_twice=True, unique_es_docs=14, es_trips=20"
