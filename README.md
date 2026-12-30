@@ -56,6 +56,13 @@ Urban taxi pickup demand shifts sharply across zones and five-minute intervals. 
 ## 🏗 System Architecture
 
 <p align="center">
+  <img src="reports/phase7/pipeline_overview.png" alt="P-13 End-to-End Streaming Pipeline" width="100%"/>
+</p>
+
+<details>
+<summary><b>🔍 View Detailed Architecture & Event-Processing Flow Diagrams</b></summary>
+
+<p align="center">
   <img src="reports/phase7/system_architecture.png" alt="P-13 System Architecture" width="96%"/>
 </p>
 
@@ -64,6 +71,8 @@ Urban taxi pickup demand shifts sharply across zones and five-minute intervals. 
 <p align="center">
   <img src="reports/phase7/data_flow_diagram.png" alt="P-13 Event-Processing Data Flow" width="96%"/>
 </p>
+
+</details>
 
 ---
 
