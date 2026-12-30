@@ -1,6 +1,6 @@
 <div align="center">
 
-# P-13: Live Ride-Demand Heatmap
+# Live Ride-Demand Heatmap
 
 A real-time data engineering pipeline for NYC taxi pickup demand analysis.
 
