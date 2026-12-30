@@ -12,7 +12,7 @@
 [![Tests](https://img.shields.io/badge/Pytest-46%20Passed-0d9488?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 
 **Course:** MDI3005 – Advanced Data Engineering  
-**Team:** **Harshitha V R** (`23MID0378`) · **Bhuvanesh B** (`23MID0384`)
+**Team:** [**Harshitha V R**](https://github.com/vemalaharshitha) (`23MID0378`) · [**Bhuvanesh B**](https://github.com/BHUVANESH-23MID0384) (`23MID0384`)
 
 > **Scope:** Replays historical January 2025 NYC Yellow Taxi trips as a simulated real-time event stream. The pipeline does **not** use live GPS telemetry or Machine Learning.
 
@@ -288,9 +288,18 @@ P13-Live-Ride-Demand-Heatmap/
 - [`reports/phase5/PHASE5_REPORT.md`](reports/phase5/PHASE5_REPORT.md) — Reliability & performance report
 - [`reports/phase6/PHASE6_REPORT.md`](reports/phase6/PHASE6_REPORT.md) — Analytics & evaluation report
 
+## 👥 Contributors
+
+| Name | Register No. | GitHub |
+| :--- | :--- | :--- |
+| **Harshitha V R** | `23MID0378` | [@vemalaharshitha](https://github.com/vemalaharshitha) |
+| **Bhuvanesh B** | `23MID0384` | [@BHUVANESH-23MID0384](https://github.com/BHUVANESH-23MID0384) |
+
+---
+
 <div align="center">
 
-Built by **Harshitha V R (`23MID0378`)** & **Bhuvanesh B (`23MID0384`)** · MDI3005 – Advanced Data Engineering  
+Built by [**Harshitha V R**](https://github.com/vemalaharshitha) (`23MID0378`) & [**Bhuvanesh B**](https://github.com/BHUVANESH-23MID0384) (`23MID0384`) · MDI3005 – Advanced Data Engineering  
 Data source: [NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
 
 </div>
